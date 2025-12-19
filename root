@@ -1,0 +1,44 @@
+#!/bin/bash
+
+CONFIG_FILE="/etc/ssh/sshd_config"
+
+echo "[*] Using config: $CONFIG_FILE"
+
+# Step 1: Backup original config
+cp "$CONFIG_FILE" "${CONFIG_FILE}.bak.$(date +%F-%H%M%S)"
+
+# Step 2: Enable PermitRootLogin yes
+if grep -q "^#\?PermitRootLogin" "$CONFIG_FILE"; then
+    sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin yes/' "$CONFIG_FILE"
+else
+    echo "PermitRootLogin yes" >> "$CONFIG_FILE"
+fi
+
+# Step 3: Enable PasswordAuthentication yes
+if grep -q "^#\?PasswordAuthentication" "$CONFIG_FILE"; then
+    sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' "$CONFIG_FILE"
+else
+    echo "PasswordAuthentication yes" >> "$CONFIG_FILE"
+fi
+
+# Step 4: Validate SSH config before restart
+echo "[*] Checking sshd config..."
+sshd -t
+if [ $? -ne 0 ]; then
+    echo "[!] sshd_config has errors. Aborting restart."
+    exit 1
+fi
+
+# Step 5: Restart SSH service (CORRECT SERVICE NAME)
+echo "[*] Restarting SSH service..."
+systemctl restart sshd
+systemctl enable sshd
+
+# Step 6: Prompt user to manually set root password
+echo
+echo "=============================="
+echo "Ab aap manually root password set karen:"
+echo "Run this command:"
+echo "  passwd root"
+echo "=============================="
+echo
